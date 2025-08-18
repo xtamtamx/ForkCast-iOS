@@ -39,7 +39,7 @@ enum Configuration {
   // MARK: - Development Defaults (Remove in production)
   #if DEBUG
     static func loadDevelopmentCredentials() {
-      // Only for development - these should be in a .env file that is gitignored
+      // Only for development - these should be in a .env file that's gitignored
       if ProcessInfo.processInfo.environment["SUPABASE_URL"] == nil {
         print("⚠️ Using development credentials - DO NOT use in production")
       }

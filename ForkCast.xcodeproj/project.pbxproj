@@ -14,6 +14,7 @@
 		ABCD1234567890ABCDEF000004 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		ABCD1234567890ABCDEF000005 /* ForkCast.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = ForkCast.entitlements; sourceTree = "<group>"; };
 		ABCD1234567890ABCDEF000006 /* GroqService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GroqService.swift; sourceTree = "<group>"; };
+		ABCD1234567890ABCDEF000007 /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXBuildFile section */
@@ -21,6 +22,7 @@
 		BCDE2345678901BCDEF000002 /* Configuration.swift in Sources */ = {isa = PBXBuildFile; fileRef = ABCD1234567890ABCDEF000002 /* Configuration.swift */; };
 		BCDE2345678901BCDEF000003 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = ABCD1234567890ABCDEF000003 /* Assets.xcassets */; };
 		BCDE2345678901BCDEF000004 /* GroqService.swift in Sources */ = {isa = PBXBuildFile; fileRef = ABCD1234567890ABCDEF000006 /* GroqService.swift */; };
+		BCDE2345678901BCDEF000005 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = ABCD1234567890ABCDEF000007 /* Models.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -47,6 +49,7 @@
 			children = (
 				ABCD1234567890ABCDEF000001 /* ForkCastApp.swift */,
 				ABCD1234567890ABCDEF000002 /* Configuration.swift */,
+				ABCD1234567890ABCDEF000007 /* Models.swift */,
 				ABCD1234567890ABCDEF000006 /* GroqService.swift */,
 				ABCD1234567890ABCDEF000003 /* Assets.xcassets */,
 				ABCD1234567890ABCDEF000004 /* Info.plist */,
@@ -134,6 +137,7 @@
 			files = (
 				BCDE2345678901BCDEF000001 /* ForkCastApp.swift in Sources */,
 				BCDE2345678901BCDEF000002 /* Configuration.swift in Sources */,
+				BCDE2345678901BCDEF000005 /* Models.swift in Sources */,
 				BCDE2345678901BCDEF000004 /* GroqService.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
