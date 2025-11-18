@@ -1680,6 +1680,7 @@ struct VotingFlow: View {
   @State private var rejectedMealIds: Set<String> = []
   @State private var isLoadingMeals = false
   @State private var loadingError: String?
+  @State private var needsMoreMeals = false
 
   // Generate initial meals based on settings
   var totalMealsNeeded: Int {
@@ -2085,8 +2086,8 @@ struct VotingFlow: View {
             }
           }
         }
-      } else {
-        // All meals voted on
+      } else if approvedMeals.count >= totalMealsNeeded {
+        // We have enough meals!
         VStack(spacing: 20) {
           Image(systemName: "checkmark.circle.fill")
             .font(.system(size: 80))
@@ -2115,6 +2116,59 @@ struct VotingFlow: View {
             .frame(maxWidth: .infinity)
             .padding()
             .background(Color.green.opacity(0.3))
+            .cornerRadius(12)
+          }
+          .padding(.horizontal, 40)
+        }
+        .padding()
+      } else if needsMoreMeals {
+        // Need to generate more meals
+        VStack(spacing: 20) {
+          ProgressView()
+            .progressViewStyle(CircularProgressViewStyle(tint: .white))
+            .scaleEffect(1.5)
+          
+          Text("Need \(totalMealsNeeded - approvedMeals.count) more meals")
+            .font(.headline)
+            .foregroundColor(.white)
+          
+          Text("Generating additional suggestions...")
+            .font(.caption)
+            .foregroundColor(.white.opacity(0.7))
+        }
+        .padding()
+        .onAppear {
+          generateAdditionalMeals()
+        }
+      } else {
+        // Ran out of suggestions but need more
+        VStack(spacing: 20) {
+          Image(systemName: "exclamationmark.circle")
+            .font(.system(size: 60))
+            .foregroundColor(.yellow)
+          
+          Text("Need \(totalMealsNeeded - approvedMeals.count) more meals")
+            .font(.title2)
+            .fontWeight(.bold)
+            .foregroundColor(.white)
+          
+          Text("You've reviewed all suggestions. Let's get more!")
+            .font(.body)
+            .foregroundColor(.white.opacity(0.8))
+            .multilineTextAlignment(.center)
+          
+          Button(action: {
+            needsMoreMeals = true
+          }) {
+            HStack {
+              Text("Get More Suggestions")
+              Image(systemName: "arrow.clockwise")
+            }
+            .font(.headline)
+            .foregroundColor(.white)
+            .frame(maxWidth: .infinity)
+            .padding()
+            .background(Color.blue.opacity(0.3))
             .cornerRadius(12)
           }
           .padding(.horizontal, 40)
@@ -2262,6 +2316,11 @@ struct VotingFlow: View {
       approvedMeals.append(meal)
     }
     currentMealIndex += 1
+    
+    // Check if we've run out of suggestions but still need more meals
+    if currentMealIndex >= suggestedMeals.count && approvedMeals.count < totalMealsNeeded {
+      needsMoreMeals = true
+    }
   }
 
   private func replaceRejectedMeal() {
@@ -2330,6 +2389,122 @@ struct VotingFlow: View {
     }
   }
 
+  private func generateAdditionalMeals() {
+    isLoadingMeals = true
+    needsMoreMeals = false
+    
+    // Calculate how many more meals we need
+    let mealsNeeded = max(5, totalMealsNeeded - approvedMeals.count + 2) // Get extras in case of rejections
+    
+    // Combine all dietary restrictions
+    var allRestrictions = userProfile.restrictions
+    var allAvoidIngredients = userProfile.avoidIngredients
+    var allBannedIngredients = userProfile.bannedIngredients
+    
+    if let group = currentGroup {
+      for member in group.members {
+        allRestrictions = allRestrictions.union(member.restrictions)
+        allAvoidIngredients.append(contentsOf: member.avoidIngredients)
+        allBannedIngredients.append(contentsOf: member.bannedIngredients)
+      }
+    }
+    
+    // Check if there are children
+    let hasChildren = currentGroup?.members.contains { member in
+      if let age = member.age {
+        return age < 13
+      }
+      return false
+    } ?? false
+    
+    // Build list of already used meals
+    var excludedMeals = Array(rejectedMealIds)
+    excludedMeals.append(contentsOf: suggestedMeals.map { $0.name })
+    excludedMeals.append(contentsOf: approvedMeals.map { $0.name })
+    
+    let request = GroqService.MealSuggestionRequest(
+      restrictions: allRestrictions,
+      preferences: planSettings.customTags,
+      avoidIngredients: allAvoidIngredients,
+      bannedIngredients: allBannedIngredients,
+      moodTags: planSettings.moodTags,
+      numberOfMeals: mealsNeeded,
+      excludedMeals: excludedMeals,
+      groupSize: (currentGroup?.members.count ?? 1) + 1,
+      hasChildren: hasChildren
+    )
+    
+    Task {
+      do {
+        let newMeals = try await GroqService.shared.generateMealSuggestions(request: request)
+        
+        await MainActor.run {
+          if !newMeals.isEmpty {
+            // Add new meals to the list
+            suggestedMeals.append(contentsOf: newMeals)
+            isLoadingMeals = false
+            // Don't reset currentMealIndex - continue where we left off
+          } else {
+            // Use fallback meals
+            generateFallbackAdditionalMeals()
+          }
+        }
+      } catch {
+        await MainActor.run {
+          generateFallbackAdditionalMeals()
+        }
+      }
+    }
+  }
+  
+  private func generateFallbackAdditionalMeals() {
+    // Generate additional fallback meals
+    var allRestrictions = userProfile.restrictions
+    if let group = currentGroup {
+      for member in group.members {
+        allRestrictions = allRestrictions.union(member.restrictions)
+      }
+    }
+    
+    var additionalMeals: [Meal] = []
+    let neededCount = max(5, totalMealsNeeded - approvedMeals.count + 2)
+    
+    // Extended list of fallback meals
+    let extendedMealOptions = [
+      Meal(name: "Breakfast Burrito", emoji: "🌯", tags: ["Breakfast", "Mexican"], matchScore: 0.75),
+      Meal(name: "Greek Salad", emoji: "🥗", tags: ["Mediterranean", "Healthy"], matchScore: 0.8),
+      Meal(name: "Chicken Teriyaki", emoji: "🍗", tags: ["Japanese", "Sweet"], matchScore: 0.82),
+      Meal(name: "Veggie Wrap", emoji: "🌯", tags: ["Healthy", "Quick"], matchScore: 0.78),
+      Meal(name: "Baked Ziti", emoji: "🍝", tags: ["Italian", "Comfort"], matchScore: 0.85),
+      Meal(name: "Tuna Sandwich", emoji: "🥪", tags: ["Quick", "Light"], matchScore: 0.7),
+      Meal(name: "Beef Stew", emoji: "🍲", tags: ["Comfort", "Hearty"], matchScore: 0.83),
+      Meal(name: "Caesar Salad", emoji: "🥗", tags: ["Classic", "Light"], matchScore: 0.75),
+      Meal(name: "Chicken Quesadilla", emoji: "🧀", tags: ["Mexican", "Quick"], matchScore: 0.81),
+      Meal(name: "Minestrone Soup", emoji: "🍲", tags: ["Italian", "Healthy"], matchScore: 0.79)
+    ]
+    
+    for baseMeal in extendedMealOptions {
+      let adaptedMeal = adaptMealForDiet(baseMeal, restrictions: allRestrictions)
+      
+      // Only add if not already used
+      if !suggestedMeals.contains(where: { $0.name == adaptedMeal.name })
+        && !rejectedMealIds.contains(adaptedMeal.name)
+        && !approvedMeals.contains(where: { $0.name == adaptedMeal.name })
+      {
+        additionalMeals.append(adaptedMeal)
+        if additionalMeals.count >= neededCount {
+          break
+        }
+      }
+    }
+    
+    if !additionalMeals.isEmpty {
+      suggestedMeals.append(contentsOf: additionalMeals)
+    }
+    
+    isLoadingMeals = false
+  }
+  
   private func findFallbackReplacement() {
     guard let meal = currentMeal else { return }
 
