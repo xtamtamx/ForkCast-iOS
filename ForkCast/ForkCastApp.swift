@@ -2684,11 +2684,159 @@ struct ShoppingListView: View {
   let onBack: () -> Void
 
   @State private var checkedItems: Set<String> = []
-  let items = [
-    "Pasta", "Tomato Sauce", "Ground Beef", "Onions",
-    "Garlic", "Olive Oil", "Parmesan", "Basil",
-    "Chicken Breast", "Rice", "Bell Peppers", "Soy Sauce",
-  ]
+  @State private var showingShareSheet = false
+
+  // Generate shopping list from meal plan
+  private var items: [String] {
+    guard let mealPlan = mealPlan else {
+      return [
+        "Pasta", "Tomato Sauce", "Ground Beef", "Onions",
+        "Garlic", "Olive Oil", "Parmesan", "Basil",
+        "Chicken Breast", "Rice", "Bell Peppers", "Soy Sauce",
+      ]
+    }
+
+    // Extract meals from schedule
+    let scheduledMeals = mealPlan.schedule.compactMap { $0.meal }
+
+    // If no meals scheduled, use approved meals from plan
+    let mealsToProcess = scheduledMeals.isEmpty ? mealPlan.meals : scheduledMeals
+
+    if mealsToProcess.isEmpty {
+      return ["Create a meal plan to see shopping list items"]
+    }
+
+    // Generate ingredients from all meals
+    var allIngredients = Set<String>()
+    for meal in mealsToProcess {
+      let ingredients = generateIngredientsFromMeal(meal)
+      allIngredients.formUnion(ingredients)
+    }
+
+    // Sort alphabetically and return
+    return Array(allIngredients).sorted()
+  }
+
+  // Extract likely ingredients from meal name and tags
+  private func generateIngredientsFromMeal(_ meal: Meal) -> [String] {
+    var ingredients: [String] = []
+    let mealName = meal.name.lowercased()
+    let tags = meal.tags.map { $0.lowercased() }
+
+    // Protein mapping
+    if mealName.contains("chicken") || mealName.contains("poultry") {
+      ingredients.append("Chicken Breast")
+    }
+    if mealName.contains("beef") || mealName.contains("steak") {
+      ingredients.append("Beef")
+    }
+    if mealName.contains("pork") {
+      ingredients.append("Pork")
+    }
+    if mealName.contains("fish") || mealName.contains("salmon") || mealName.contains("tuna") {
+      ingredients.append("Fish Fillets")
+    }
+    if mealName.contains("shrimp") {
+      ingredients.append("Shrimp")
+    }
+    if mealName.contains("tofu") || tags.contains("vegan") || tags.contains("vegetarian") {
+      ingredients.append("Tofu")
+    }
+    if mealName.contains("egg") {
+      ingredients.append("Eggs")
+    }
+
+    // Grains and starches
+    if mealName.contains("pasta") || mealName.contains("spaghetti") || mealName.contains("noodle") {
+      ingredients.append("Pasta")
+    }
+    if mealName.contains("rice") {
+      ingredients.append("Rice")
+    }
+    if mealName.contains("quinoa") {
+      ingredients.append("Quinoa")
+    }
+    if mealName.contains("bread") || mealName.contains("toast") || mealName.contains("sandwich") {
+      ingredients.append("Bread")
+    }
+    if mealName.contains("tortilla") || mealName.contains("taco") || mealName.contains("burrito") || mealName.contains("quesadilla") {
+      ingredients.append("Tortillas")
+    }
+    if mealName.contains("potato") {
+      ingredients.append("Potatoes")
+    }
+
+    // Vegetables
+    if mealName.contains("salad") || mealName.contains("lettuce") {
+      ingredients.append("Lettuce")
+    }
+    if mealName.contains("tomato") || mealName.contains("marinara") || mealName.contains("sauce") {
+      ingredients.append("Tomatoes")
+    }
+    if mealName.contains("onion") {
+      ingredients.append("Onions")
+    }
+    if mealName.contains("garlic") {
+      ingredients.append("Garlic")
+    }
+    if mealName.contains("pepper") || mealName.contains("bell") {
+      ingredients.append("Bell Peppers")
+    }
+    if mealName.contains("broccoli") {
+      ingredients.append("Broccoli")
+    }
+    if mealName.contains("carrot") {
+      ingredients.append("Carrots")
+    }
+    if mealName.contains("spinach") {
+      ingredients.append("Spinach")
+    }
+    if mealName.contains("mushroom") {
+      ingredients.append("Mushrooms")
+    }
+    if mealName.contains("avocado") {
+      ingredients.append("Avocados")
+    }
+
+    // Dairy
+    if mealName.contains("cheese") || mealName.contains("parmesan") || mealName.contains("mozzarella") {
+      ingredients.append("Cheese")
+    }
+    if mealName.contains("milk") || mealName.contains("cream") {
+      ingredients.append("Milk/Cream")
+    }
+    if mealName.contains("butter") {
+      ingredients.append("Butter")
+    }
+    if mealName.contains("yogurt") {
+      ingredients.append("Yogurt")
+    }
+
+    // Common sauces and seasonings
+    if mealName.contains("soy") || tags.contains("asian") || tags.contains("chinese") {
+      ingredients.append("Soy Sauce")
+    }
+    if tags.contains("italian") || mealName.contains("marinara") {
+      ingredients.append("Tomato Sauce")
+      ingredients.append("Olive Oil")
+      ingredients.append("Basil")
+    }
+    if tags.contains("mexican") {
+      ingredients.append("Cumin")
+      ingredients.append("Chili Powder")
+    }
+    if tags.contains("indian") || mealName.contains("curry") {
+      ingredients.append("Curry Powder")
+      ingredients.append("Coconut Milk")
+    }
+
+    // If we couldn't extract specific ingredients, add generic ones
+    if ingredients.isEmpty {
+      ingredients.append("Check recipe for \(meal.name)")
+    }
+
+    return ingredients
+  }
 
   var body: some View {
     VStack(spacing: 20) {
@@ -2708,7 +2856,7 @@ struct ShoppingListView: View {
 
         Spacer()
 
-        Button(action: {}) {
+        Button(action: { showingShareSheet = true }) {
           Image(systemName: "square.and.arrow.up")
             .font(.title2)
             .foregroundColor(.white)
@@ -2764,5 +2912,47 @@ struct ShoppingListView: View {
       .cornerRadius(12)
       .padding()
     }
+    .sheet(isPresented: $showingShareSheet) {
+      ShareSheet(items: [generateShareText()])
+    }
+  }
+
+  // Generate shareable text for shopping list
+  private func generateShareText() -> String {
+    var text = "🍴 ForkCast Shopping List\n\n"
+
+    // Add unchecked items first
+    let uncheckedItems = items.filter { !checkedItems.contains($0) }
+    if !uncheckedItems.isEmpty {
+      text += "To Buy:\n"
+      for item in uncheckedItems {
+        text += "☐ \(item)\n"
+      }
+    }
+
+    // Add checked items
+    if !checkedItems.isEmpty {
+      text += "\nAlready Got:\n"
+      for item in checkedItems {
+        text += "☑ \(item)\n"
+      }
+    }
+
+    text += "\nGenerated by ForkCast"
+    return text
+  }
+}
+
+// MARK: - Share Sheet (UIKit wrapper)
+struct ShareSheet: UIViewControllerRepresentable {
+  let items: [Any]
+
+  func makeUIViewController(context: Context) -> UIActivityViewController {
+    let controller = UIActivityViewController(activityItems: items, applicationActivities: nil)
+    return controller
+  }
+
+  func updateUIViewController(_ uiViewController: UIActivityViewController, context: Context) {
+    // No updates needed
   }
 }
