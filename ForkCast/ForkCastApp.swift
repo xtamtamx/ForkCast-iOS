@@ -68,6 +68,126 @@ func generateFoodEmoji(for text: String) -> String {
   return "🍽️"
 }
 
+// MARK: - Data Persistence Manager
+class DataPersistenceManager {
+  static let shared = DataPersistenceManager()
+
+  private let userDefaults = UserDefaults.standard
+  private let profileKey = "user_profile"
+  private let groupKey = "current_group"
+  private let planSettingsKey = "plan_settings"
+  private let mealPlanKey = "current_meal_plan"
+  private let screenKey = "current_screen"
+  private let onboardingStepKey = "onboarding_step"
+
+  private init() {}
+
+  // MARK: - User Profile
+  func saveProfile(_ profile: UserProfile) {
+    if let encoded = try? JSONEncoder().encode(profile) {
+      userDefaults.set(encoded, forKey: profileKey)
+    }
+  }
+
+  func loadProfile() -> UserProfile? {
+    guard let data = userDefaults.data(forKey: profileKey),
+      let profile = try? JSONDecoder().decode(UserProfile.self, from: data)
+    else {
+      return nil
+    }
+    return profile
+  }
+
+  // MARK: - Group
+  func saveGroup(_ group: Group?) {
+    if let group = group, let encoded = try? JSONEncoder().encode(group) {
+      userDefaults.set(encoded, forKey: groupKey)
+    } else {
+      userDefaults.removeObject(forKey: groupKey)
+    }
+  }
+
+  func loadGroup() -> Group? {
+    guard let data = userDefaults.data(forKey: groupKey),
+      let group = try? JSONDecoder().decode(Group.self, from: data)
+    else {
+      return nil
+    }
+    return group
+  }
+
+  // MARK: - Plan Settings
+  func savePlanSettings(_ settings: PlanSettings) {
+    if let encoded = try? JSONEncoder().encode(settings) {
+      userDefaults.set(encoded, forKey: planSettingsKey)
+    }
+  }
+
+  func loadPlanSettings() -> PlanSettings? {
+    guard let data = userDefaults.data(forKey: planSettingsKey),
+      let settings = try? JSONDecoder().decode(PlanSettings.self, from: data)
+    else {
+      return nil
+    }
+    return settings
+  }
+
+  // MARK: - Meal Plan
+  func saveMealPlan(_ mealPlan: MealPlan?) {
+    if let mealPlan = mealPlan, let encoded = try? JSONEncoder().encode(mealPlan) {
+      userDefaults.set(encoded, forKey: mealPlanKey)
+    } else {
+      userDefaults.removeObject(forKey: mealPlanKey)
+    }
+  }
+
+  func loadMealPlan() -> MealPlan? {
+    guard let data = userDefaults.data(forKey: mealPlanKey),
+      let mealPlan = try? JSONDecoder().decode(MealPlan.self, from: data)
+    else {
+      return nil
+    }
+    return mealPlan
+  }
+
+  // MARK: - Screen State
+  func saveScreen(_ screen: Screen) {
+    userDefaults.set(screen.rawValue, forKey: screenKey)
+  }
+
+  func loadScreen() -> Screen? {
+    guard let rawValue = userDefaults.string(forKey: screenKey),
+      let screen = Screen(rawValue: rawValue)
+    else {
+      return nil
+    }
+    return screen
+  }
+
+  func saveOnboardingStep(_ step: OnboardingStep) {
+    userDefaults.set(step.rawValue, forKey: onboardingStepKey)
+  }
+
+  func loadOnboardingStep() -> OnboardingStep? {
+    guard let rawValue = userDefaults.string(forKey: onboardingStepKey),
+      let step = OnboardingStep(rawValue: rawValue)
+    else {
+      return nil
+    }
+    return step
+  }
+
+  // MARK: - Clear All Data
+  func clearAllData() {
+    userDefaults.removeObject(forKey: profileKey)
+    userDefaults.removeObject(forKey: groupKey)
+    userDefaults.removeObject(forKey: planSettingsKey)
+    userDefaults.removeObject(forKey: mealPlanKey)
+    userDefaults.removeObject(forKey: screenKey)
+    userDefaults.removeObject(forKey: onboardingStepKey)
+  }
+}
+
 // MARK: - Main App
 @main
 struct ForkCastApp: App {
@@ -165,11 +285,65 @@ struct ContentView: View {
         EmptyView()
       }
     }
+    .onAppear {
+      loadPersistedData()
+    }
+    .onChange(of: userProfile) { _ in
+      DataPersistenceManager.shared.saveProfile(userProfile)
+    }
+    .onChange(of: currentGroup) { _ in
+      DataPersistenceManager.shared.saveGroup(currentGroup)
+    }
+    .onChange(of: planSettings) { _ in
+      DataPersistenceManager.shared.savePlanSettings(planSettings)
+    }
+    .onChange(of: currentMealPlan) { _ in
+      DataPersistenceManager.shared.saveMealPlan(currentMealPlan)
+    }
+    .onChange(of: currentScreen) { _ in
+      DataPersistenceManager.shared.saveScreen(currentScreen)
+    }
+    .onChange(of: onboardingStep) { _ in
+      DataPersistenceManager.shared.saveOnboardingStep(onboardingStep)
+    }
+  }
+
+  // MARK: - Persistence Helper
+  private func loadPersistedData() {
+    // Load user profile
+    if let savedProfile = DataPersistenceManager.shared.loadProfile() {
+      userProfile = savedProfile
+    }
+
+    // Load group
+    if let savedGroup = DataPersistenceManager.shared.loadGroup() {
+      currentGroup = savedGroup
+    }
+
+    // Load plan settings
+    if let savedSettings = DataPersistenceManager.shared.loadPlanSettings() {
+      planSettings = savedSettings
+    }
+
+    // Load meal plan
+    if let savedMealPlan = DataPersistenceManager.shared.loadMealPlan() {
+      currentMealPlan = savedMealPlan
+    }
+
+    // Load screen state (only if user has completed onboarding)
+    if let savedScreen = DataPersistenceManager.shared.loadScreen() {
+      currentScreen = savedScreen
+    }
+
+    // Load onboarding step
+    if let savedStep = DataPersistenceManager.shared.loadOnboardingStep() {
+      onboardingStep = savedStep
+    }
   }
 }
 
 // MARK: - Data Models
-struct UserProfile {
+struct UserProfile: Codable {
   var name: String = ""
   var email: String = ""
   var restrictions: Set<String> = []
@@ -179,13 +353,13 @@ struct UserProfile {
   var bannedMeals: [String] = []
 }
 
-struct Group {
+struct Group: Codable {
   var id = UUID()
   var name: String
   var members: [GroupMember]
 }
 
-struct GroupMember: Identifiable {
+struct GroupMember: Identifiable, Codable {
   var id = UUID()
   var name: String
   var age: Int?
@@ -195,7 +369,7 @@ struct GroupMember: Identifiable {
   var bannedIngredients: [String] = []
 }
 
-struct PlanSettings {
+struct PlanSettings: Codable {
   var days: Int = 7
   var users: [UUID] = []
   var meals: Set<String> = []
@@ -203,14 +377,14 @@ struct PlanSettings {
   var customTags: [String] = []
 }
 
-struct MealPlan {
+struct MealPlan: Codable {
   var id = UUID()
   var settings: PlanSettings
   var schedule: [MealSlot] = []
   var meals: [Meal] = []
 }
 
-struct MealSlot {
+struct MealSlot: Codable {
   var id = UUID()
   var date: Date
   var mealType: String
@@ -218,7 +392,7 @@ struct MealSlot {
   var votes: [UUID: Vote] = [:]
 }
 
-struct Meal: Identifiable {
+struct Meal: Identifiable, Codable {
   var id = UUID()
   var name: String
   var emoji: String
@@ -226,7 +400,7 @@ struct Meal: Identifiable {
   var matchScore: Double
 }
 
-struct Vote {
+struct Vote: Codable {
   var userId: UUID
   var vote: VoteType
 }
