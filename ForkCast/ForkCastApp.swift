@@ -2353,6 +2353,19 @@ struct VotingFlow: View {
     .onAppear {
       generateInitialMeals()
     }
+    .alert("Error Generating Meals", isPresented: .constant(loadingError != nil), actions: {
+      Button("Try Again") {
+        loadingError = nil
+        generateInitialMeals()
+      }
+      Button("Cancel", role: .cancel) {
+        loadingError = nil
+      }
+    }, message: {
+      if let error = loadingError {
+        Text(error)
+      }
+    })
   }
 
   private func generateInitialMeals() {
