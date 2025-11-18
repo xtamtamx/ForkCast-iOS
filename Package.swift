@@ -13,7 +13,6 @@ let package = Package(
     ],
     dependencies: [
         .package(url: "https://github.com/supabase-community/supabase-swift.git", from: "2.0.0"),
-        .package(url: "https://github.com/groq/groq-swift.git", from: "0.1.0"),
     ],
     targets: [
         .target(
