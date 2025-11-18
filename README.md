@@ -1,122 +1,166 @@
-# ForkCast iOS App
+# 🍴 ForkCast
 
-Stop arguing about dinner. Start agreeing on meals.
+**Stop arguing about dinner. Start agreeing on meals.**
 
-## Setup Instructions
+ForkCast is an AI-powered meal planning app for groups. Create a group with your partner, family, or roommates, set dietary preferences, and let AI suggest personalized meals that everyone will love. Vote on meals together with a fun Tinder-style interface and build your weekly meal plan collaboratively.
+
+## ✨ Features
+
+### Current Implementation
+
+- ✅ **Complete Onboarding Flow** - Profile creation, dietary restrictions, group setup
+- ✅ **AI Meal Generation** - Powered by Groq AI with smart fallback suggestions
+- ✅ **Group Voting** - Tinder-style swipe interface for collaborative meal selection
+- ✅ **Weekly Planner** - Visual calendar showing your meal schedule
+- ✅ **Shopping List** - Checklist for meal ingredients with progress tracking
+- ✅ **Dietary Awareness** - Respects vegan, vegetarian, gluten-free, allergies, and more
+- ✅ **Native iOS** - Built with SwiftUI for iOS 17+
+
+### Coming Soon
+
+- 🔄 Data persistence (Core Data or cloud storage)
+- 🔄 Shopping list generation from meal ingredients
+- 🔄 Share meal plans and shopping lists
+- 🔄 Recipe details and cooking instructions
+- 🔄 Partner synchronization via backend
+
+## 🚀 Quick Start
 
 ### Prerequisites
-- Xcode 15.0 or later
-- iOS 17.0+ device or simulator
-- Apple Developer Account (for device testing)
 
-### Configuration
+- macOS with Xcode 15.0+
+- iOS 17.0+ device or simulator
+- Groq API key (free at [console.groq.com](https://console.groq.com))
+
+### Setup
 
 1. **Clone the repository**
    ```bash
-   cd /Volumes/Satechi/Code/forkcast/ForkCast-iOS
+   git clone https://github.com/xtamtamx/ForkCast-iOS.git
+   cd ForkCast-iOS
    ```
 
 2. **Open in Xcode**
    ```bash
    open ForkCast.xcodeproj
    ```
-   Or double-click the `ForkCast.xcodeproj` file
 
-3. **Configure Supabase**
-   - Edit `Configuration.swift`
-   - Add your Supabase URL and anon key:
-   ```swift
-   static let supabaseURL = "https://your-project.supabase.co"
-   static let supabaseAnonKey = "your-anon-key"
-   ```
+3. **Configure environment variables** (See [SETUP.md](SETUP.md) for detailed instructions)
+   - Product > Scheme > Edit Scheme... (or `Cmd+Shift+,`)
+   - Add environment variables under Run > Arguments > Environment Variables:
+     - `GROQ_API_KEY` - Your Groq API key (required for AI features)
+     - `SUPABASE_URL` - (Optional) Your Supabase project URL
+     - `SUPABASE_ANON_KEY` - (Optional) Your Supabase anon key
 
-4. **Configure Signing**
-   - Select the ForkCast project in Xcode
-   - Go to "Signing & Capabilities" tab
-   - Select your team in "Team" dropdown
-   - Xcode will automatically manage provisioning profiles
+4. **Run the app**
+   - Select a simulator or connected device
+   - Press `Cmd+R`
 
-### Building and Running
+For complete setup instructions, see **[SETUP.md](SETUP.md)**.
 
-#### On Simulator
-1. Select an iPhone simulator from the device menu (e.g., iPhone 15 Pro)
-2. Press `Cmd+R` or click the Play button
-3. The app will build and launch in the simulator
+## 📖 Documentation
 
-#### On Physical Device
-1. Connect your iPhone via USB
-2. Select your device from the device menu
-3. Trust the computer on your iPhone if prompted
-4. Press `Cmd+R` or click the Play button
-5. On first run, go to Settings > General > Device Management on your iPhone
-6. Trust the developer certificate
+- **[SETUP.md](SETUP.md)** - Detailed setup and configuration guide
+- **[DEPLOYMENT.md](DEPLOYMENT.md)** - App Store deployment instructions
 
-### Features
+## 🏗️ Architecture
 
-- **Swipe Interface**: Tinder-style meal selection
-- **Partner Sync**: Connect with your partner to vote on meals together
-- **Meal Planning**: Plan your weekly meals
-- **Shopping List**: Auto-generated shopping lists from meal plans
-- **Dietary Preferences**: Set your dietary restrictions and preferences
-- **Native iOS Design**: Built with SwiftUI for a native iOS experience
-
-### Project Structure
+The app uses a monolithic architecture with all views, models, and logic consolidated into three main files:
 
 ```
-ForkCast-iOS/
-├── ForkCastApp.swift          # Main app entry point
-├── Models/                    # Data models
-│   └── Meal.swift            # Meal and related models
-├── Views/                     # SwiftUI views
-│   ├── Auth/                 # Authentication views
-│   ├── ContentView.swift     # Main content view
-│   ├── HomeView.swift        # Home dashboard
-│   ├── MealSwipeView.swift   # Swipe interface
-│   ├── ShoppingListView.swift # Shopping list
-│   ├── PartnerView.swift     # Partner management
-│   └── SettingsView.swift    # Settings
-├── Managers/                  # Business logic
-│   ├── AuthManager.swift     # Authentication
-│   └── MealManager.swift     # Meal data management
-└── Info.plist                # App configuration
+ForkCast/
+├── ForkCastApp.swift      # App entry point + all views (2768 lines)
+├── Models.swift           # Data models, enums, validation
+├── GroqService.swift      # AI meal generation service
+├── Configuration.swift    # Environment variable management
+└── Assets.xcassets/       # App icons and images
 ```
 
-### Troubleshooting
+## 🔑 API Keys
 
-#### Build Errors
-- Clean build folder: `Cmd+Shift+K`
-- Reset package caches: File > Packages > Reset Package Caches
-- Delete derived data: ~/Library/Developer/Xcode/DerivedData
+### Groq AI (Required for AI Features)
 
-#### Simulator Issues
+1. Create a free account at [console.groq.com](https://console.groq.com)
+2. Generate an API key
+3. Add to Xcode scheme as `GROQ_API_KEY`
+
+**Note:** The app works without a Groq key, but will use fallback meal suggestions instead of AI-generated ones.
+
+### Supabase (Optional)
+
+Currently used for authentication and group synchronization. The app functions without Supabase in local-only mode.
+
+## 🧪 Testing
+
+```bash
+# Run tests in Xcode
+Cmd+U
+
+# Or from command line
+xcodebuild test -scheme ForkCast \
+  -destination 'platform=iOS Simulator,name=iPhone 15 Pro'
+```
+
+**Note:** Test coverage is currently minimal and being expanded.
+
+## 🛠️ Development
+
+### Project Status
+
+This is an active development project. The core functionality is complete and working:
+- Onboarding flow ✅
+- AI meal generation ✅
+- Group voting interface ✅
+- Weekly schedule view ✅
+- Shopping list UI ✅
+
+**Known Limitations:**
+- No data persistence between app launches
+- Shopping list uses placeholder items (not generated from selected meals)
+- Share functionality is UI-only
+- Backend synchronization requires Supabase setup
+
+### Contributing
+
+1. Fork the repository
+2. Create a feature branch (`git checkout -b feature/amazing-feature`)
+3. Commit your changes (`git commit -m 'feat: add amazing feature'`)
+4. Push to the branch (`git push origin feature/amazing-feature`)
+5. Open a Pull Request
+
+## 📱 Screenshots
+
+*(Screenshots coming soon)*
+
+## 🐛 Troubleshooting
+
+### "Missing API key" warning
+The app will run without API keys, using fallback meal suggestions. Add a Groq API key for AI-powered meal generation.
+
+### Build errors
+```bash
+# Clean build folder
+Cmd+Shift+K
+
+# Reset package caches
+File > Packages > Reset Package Caches
+```
+
+### Simulator crashes
 - Reset simulator: Device > Erase All Content and Settings
-- Try a different simulator device
+- Try iPhone 15 Pro simulator (recommended)
 
-#### Device Trust Issues
-- Go to Settings > General > Device Management
-- Select your developer account
-- Tap "Trust [Developer Name]"
+For more help, see [SETUP.md](SETUP.md) or open an issue.
 
-### Testing
-
-Run tests with `Cmd+U` or Product > Test
-
-### Deployment
-
-1. **Archive the app**
-   - Select "Any iOS Device" as the destination
-   - Product > Archive
-   
-2. **Upload to App Store Connect**
-   - Window > Organizer
-   - Select your archive
-   - Click "Distribute App"
-   - Follow the upload wizard
-
-### Support
-
-For issues or questions, contact support@forkcast.app
-
-## License
+## 📄 License
 
 Copyright © 2024 ForkCast. All rights reserved.
+
+## 📧 Support
+
+- **Issues**: [GitHub Issues](https://github.com/xtamtamx/ForkCast-iOS/issues)
+- **Email**: support@forkcast.app
+
+---
+
+**Made with ❤️ for people who are tired of the "What's for dinner?" argument**
